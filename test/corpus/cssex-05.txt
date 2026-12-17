@@ -1,0 +1,51 @@
+============================================================
+Elixir assigns and function bodies
+============================================================
+
+@!colors %{
+  primary: "red; a: b",
+  braces: "{ }",
+  nested: %{items: [1, 2, 3]}
+};
+@?fallback {:ok, "blue"};
+@()local [one: 1];
+@fn choose(color, percent) ->
+  case percent do
+    0 -> color
+    _ -> "color: #{color};"
+  end
+end;
+.test { color: @fn::choose(@::colors, 10); }
+
+------------------------------------------------------------
+
+(stylesheet
+  (assign_declaration
+    (variable_name)
+    (assign_body))
+  (assign_declaration
+    (variable_name)
+    (assign_body))
+  (assign_declaration
+    (variable_name)
+    (assign_body))
+  (function_declaration
+    (function_name)
+    (parameters
+      (parameter)
+      (parameter))
+    (function_body))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (function_call
+          (function_name)
+          (cssex_arguments
+            (assign_reference
+              (variable_name))
+            (integer_value)))))))

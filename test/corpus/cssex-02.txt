@@ -1,0 +1,52 @@
+============================================================
+Interpolated selectors and strings
+============================================================
+
+$!name button;
+$!image icon;
+.<$name$>-active, <$name$>, div<$name$> {
+  content: "hello <$name$>!";
+  background-image: url("/<$image$>.svg");
+}
+
+------------------------------------------------------------
+
+(stylesheet
+  (variable_declaration
+    (variable_name)
+    (plain_value))
+  (variable_declaration
+    (variable_name)
+    (plain_value))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (interpolation
+            (variable_name))
+          (identifier)))
+      (interpolated_selector
+        (interpolation
+          (variable_name)))
+      (interpolated_selector
+        (tag_name)
+        (interpolation
+          (variable_name))))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)
+          (interpolation
+            (variable_name))
+          (string_content)))
+      (declaration
+        (property_name)
+        (call_expression
+          (function_name)
+          (arguments
+            (string_value
+              (string_content)
+              (interpolation
+                (variable_name))
+              (string_content))))))))

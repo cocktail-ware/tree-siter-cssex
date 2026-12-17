@@ -1,0 +1,32 @@
+============================================================
+EEx expressions and templates
+============================================================
+
+@!sizes [sm: 10, lg: 20];
+<%= for {name, size} <- @sizes, reduce: "" do
+  acc -> acc <> ".#{name} { width: #{size}px; }"
+end %>
+<%= for n <- [1, 2] do %>
+  .item-<%= n %> { color: red; }
+<% end %>
+div { width: <%= 10 + 2 %>px; }
+
+------------------------------------------------------------
+
+(stylesheet
+  (assign_declaration
+    (variable_name)
+    (assign_body))
+  (eex_block
+    (eex_body))
+  (eex_block
+    (eex_body))
+  (rule_set
+    (selectors
+      (tag_name))
+    (block
+      (declaration
+        (property_name)
+        (eex_block
+          (eex_body))
+        (plain_value)))))

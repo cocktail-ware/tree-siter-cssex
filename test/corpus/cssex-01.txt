@@ -1,0 +1,54 @@
+============================================================
+Variable scopes and adjacent interpolation
+============================================================
+
+$!primary red;
+$?size 12;
+$()local blue;
+$*!accent #123456;
+$*?spacing 2px;
+$*()gap 4px;
+.test { color: <$primary$>; width: <$size$>px; margin: $::spacing; }
+
+------------------------------------------------------------
+
+(stylesheet
+  (variable_declaration
+    (variable_name)
+    (plain_value))
+  (variable_declaration
+    (variable_name)
+    (integer_value))
+  (variable_declaration
+    (variable_name)
+    (plain_value))
+  (variable_declaration
+    (variable_name)
+    (color_value))
+  (variable_declaration
+    (variable_name)
+    (integer_value
+      (unit)))
+  (variable_declaration
+    (variable_name)
+    (integer_value
+      (unit)))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (interpolation
+          (variable_name)))
+      (declaration
+        (property_name)
+        (interpolation
+          (variable_name))
+        (plain_value))
+      (declaration
+        (property_name)
+        (variable_reference
+          (variable_name))))))

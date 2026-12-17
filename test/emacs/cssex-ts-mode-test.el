@@ -1,0 +1,133 @@
+;;; cssex-ts-mode-test.el --- CSSEx integration tests -*- lexical-binding: t; -*-
+(require 'ert)
+(require 'cl-lib)
+(require 'cssex-ts-mode)
+
+(defconst cssex-test--root
+  (expand-file-name "../.." (file-name-directory (or load-file-name buffer-file-name))))
+
+(defmacro cssex-test--with-buffer (source &rest body)
+  (declare (indent 1))
+  `(with-temp-buffer
+     (insert ,source)
+     (let ((cssex-ts-mode-install-grammar nil)) (cssex-ts-mode))
+     ,@body))
+
+(ert-deftest cssex-mode-activates-with-own-parser ()
+  (cssex-test--with-buffer "$!color red;\n.foo { color: <$color$>; }\n"
+    (should (derived-mode-p 'css-mode))
+    (should (eq (treesit-parser-language (car (treesit-parser-list))) 'cssex))
+    (should-not (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))))
+
+(ert-deftest cssex-file-extension-activates-mode ()
+  (let ((cssex-ts-mode-install-grammar nil))
+    (with-temp-buffer
+      (setq buffer-file-name "/tmp/example.cssex")
+      (set-auto-mode)
+      (should (eq major-mode 'cssex-ts-mode)))))
+
+(ert-deftest cssex-font-lock-understands-variables-in-strings ()
+  (cssex-test--with-buffer "$!color red;\n.foo { content: \"hello <$color$>\"; // comment\n}\n"
+    (font-lock-ensure)
+    (goto-char (point-min))
+    (search-forward "color")
+    (should (eq (get-text-property (1- (point)) 'face) 'font-lock-variable-name-face))
+    (search-forward "hello")
+    (should (eq (get-text-property (1- (point)) 'face) 'font-lock-string-face))
+    (search-forward "color")
+    (should (eq (get-text-property (1- (point)) 'face) 'font-lock-variable-use-face))
+    (search-forward "comment")
+    (should (eq (get-text-property (1- (point)) 'face) 'font-lock-comment-face))))
+
+(ert-deftest cssex-nested-indentation ()
+  (cssex-test--with-buffer ".button {\ncolor: red;\n&:hover {\ncolor: blue;\n}\n}\n"
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-string)
+                   ".button {\n  color: red;\n  &:hover {\n    color: blue;\n  }\n}\n"))))
+
+(ert-deftest cssex-embedded-elixir-keeps-indentation ()
+  (let ((source "@!colors %{\n    a: \"red\",\n      b: \"blue\"\n};\n@fn f(x) ->\n    %{x: x}\nend;\n<%= for x <- [1] do\n      x\nend %>\n"))
+    (cssex-test--with-buffer source
+      (indent-region (point-min) (point-max))
+      (should (equal source (buffer-string))))))
+
+(ert-deftest cssex-imenu-and-defun-navigation ()
+  (cssex-test--with-buffer "@fn paint(x) ->\n x\nend;\n@expandable .utility { color: red; }\n.foo { color: blue; }\n"
+    (let ((index (treesit-simple-imenu)))
+      (should (assoc "paint" (cdr (assoc "Functions" index))))
+      (should (assoc ".utility" (cdr (assoc "Expandables" index))))
+      (should (assoc ".foo" (cdr (assoc "Selectors" index)))))
+    (goto-char (point-max))
+    (beginning-of-defun)
+    (should (looking-at-p "\\.foo"))))
+
+(ert-deftest cssex-incremental-interpolation-recovery ()
+  (cssex-test--with-buffer ".bad { color: <$missing; }\n.good { color: blue; }\n"
+    (should (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))
+    (goto-char (point-min))
+    (search-forward "missing")
+    (insert "$>")
+    (should-not (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))
+    (should (= (length (treesit-query-capture
+                       (treesit-buffer-root-node 'cssex) '((rule_set) @rule))) 2))))
+
+(ert-deftest cssex-example-parses ()
+  (cssex-test--with-buffer
+      (with-temp-buffer
+        (insert-file-contents (expand-file-name "examples/upstream.cssex" cssex-test--root))
+        (buffer-string))
+    (should-not (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))))
+
+(ert-deftest cssex-declined-install-only-prompts-once ()
+  (let ((noninteractive nil)
+        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode--installation-attempted nil)
+        (prompts 0))
+    (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+              ((symbol-function 'y-or-n-p) (lambda (&rest _) (cl-incf prompts) nil)))
+      (should-not (cssex-ts-mode--ensure-grammar))
+      (should-not (cssex-ts-mode--ensure-grammar))
+      (should (= prompts 1)))))
+
+(ert-deftest cssex-accepted-install ()
+  (let ((noninteractive nil)
+        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode--installation-attempted nil)
+        (installed nil))
+    (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) installed))
+              ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
+              ((symbol-function 'cssex-ts-mode-install-grammar) (lambda () (setq installed t))))
+      (should (cssex-ts-mode--ensure-grammar))
+      (should installed))))
+
+(ert-deftest cssex-failed-install-keeps-css-editing ()
+  (let ((noninteractive nil)
+        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode--installation-attempted nil))
+    (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+              ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
+              ((symbol-function 'cssex-ts-mode-install-grammar) (lambda () (error "Build failed"))))
+      (with-temp-buffer
+        (cssex-ts-mode)
+        (should (derived-mode-p 'css-mode))
+        (should-not (treesit-parser-list))))))
+
+(ert-deftest cssex-batch-and-disabled-prompt-never-ask ()
+  (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+            ((symbol-function 'y-or-n-p) (lambda (&rest _) (ert-fail "Unexpected prompt"))))
+    (let ((noninteractive t) (cssex-ts-mode--installation-attempted nil))
+      (should-not (cssex-ts-mode--ensure-grammar)))
+    (let ((noninteractive nil) (cssex-ts-mode-install-grammar nil)
+          (cssex-ts-mode--installation-attempted nil))
+      (should-not (cssex-ts-mode--ensure-grammar)))))
+
+(ert-deftest cssex-installer-preserves-user-source ()
+  (let* ((recipe '(cssex "/user/chosen/repository" "stable" "src"))
+         (treesit-language-source-alist (list recipe))
+         seen)
+    (cl-letf (((symbol-function 'treesit-install-language-grammar)
+               (lambda (lang &rest _) (setq seen (assq lang treesit-language-source-alist))))
+              ((symbol-function 'treesit-ready-p) (lambda (&rest _) t)))
+      (cssex-ts-mode-install-grammar)
+      (should (equal seen recipe))
+      (should (equal treesit-language-source-alist (list recipe))))))

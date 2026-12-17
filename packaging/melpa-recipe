@@ -1,0 +1,4 @@
+(cssex-ts-mode
+ :fetcher github
+ :repo "cocktail-ware/tree-siter-cssex"
+ :files ("emacs/cssex-ts-mode.el"))

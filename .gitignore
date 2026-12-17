@@ -1,0 +1,7 @@
+node_modules/
+*.elc
+*.o
+*.so
+*.dylib
+*.dll
+.DS_Store

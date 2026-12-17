@@ -1,0 +1,71 @@
+============================================================
+Nesting and expandable application
+============================================================
+
+@expandable .hoverable {
+  color: red;
+  &:hover { color: @fn::darken(red, 10); }
+  .container& { background: black; }
+}
+.button { @apply hoverable ?dynamic !static; svg&, :not(&) { fill: blue; } }
+
+------------------------------------------------------------
+
+(stylesheet
+  (expandable_statement
+    (class_selector
+      (class_name
+        (identifier)))
+    (block
+      (declaration
+        (property_name)
+        (plain_value))
+      (rule_set
+        (selectors
+          (pseudo_class_selector
+            (nesting_selector)
+            (class_name
+              (identifier))))
+        (block
+          (declaration
+            (property_name)
+            (function_call
+              (function_name)
+              (cssex_arguments
+                (plain_value)
+                (integer_value))))))
+      (rule_set
+        (selectors
+          (concatenated_selector
+            (class_selector
+              (class_name
+                (identifier)))))
+        (block
+          (declaration
+            (property_name)
+            (plain_value))))))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (apply_statement
+        (expandable_reference
+          (variable_name))
+        (expandable_reference
+          (variable_name))
+        (expandable_reference
+          (variable_name)))
+      (rule_set
+        (selectors
+          (concatenated_selector
+            (tag_name))
+          (pseudo_class_selector
+            (class_name)
+            (arguments
+              (nesting_selector))))
+        (block
+          (declaration
+            (property_name)
+            (plain_value)))))))

@@ -1,0 +1,15 @@
+{
+  "grammars": [{
+    "name": "cssex",
+    "camelcase": "CSSEx",
+    "scope": "source.cssex",
+    "path": ".",
+    "file-types": ["cssex"],
+    "highlights": "queries/highlights.scm"
+  }],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "CSSEx grammar for Tree-sitter and Emacs"
+  }
+}
