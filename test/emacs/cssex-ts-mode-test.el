@@ -10,7 +10,7 @@
   (declare (indent 1))
   `(with-temp-buffer
      (insert ,source)
-     (let ((cssex-ts-mode-install-grammar nil)) (cssex-ts-mode))
+     (let ((cssex-ts-mode-grammar-install-policy nil)) (cssex-ts-mode))
      ,@body))
 
 (ert-deftest cssex-mode-activates-with-own-parser ()
@@ -20,7 +20,7 @@
     (should-not (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))))
 
 (ert-deftest cssex-file-extension-activates-mode ()
-  (let ((cssex-ts-mode-install-grammar nil))
+  (let ((cssex-ts-mode-grammar-install-policy nil))
     (with-temp-buffer
       (setq buffer-file-name "/tmp/example.cssex")
       (set-auto-mode)
@@ -80,7 +80,7 @@
 
 (ert-deftest cssex-declined-install-only-prompts-once ()
   (let ((noninteractive nil)
-        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode-grammar-install-policy 'prompt)
         (cssex-ts-mode--installation-attempted nil)
         (prompts 0))
     (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
@@ -91,7 +91,7 @@
 
 (ert-deftest cssex-accepted-install ()
   (let ((noninteractive nil)
-        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode-grammar-install-policy 'prompt)
         (cssex-ts-mode--installation-attempted nil)
         (installed nil))
     (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) installed))
@@ -102,7 +102,7 @@
 
 (ert-deftest cssex-failed-install-keeps-css-editing ()
   (let ((noninteractive nil)
-        (cssex-ts-mode-install-grammar 'prompt)
+        (cssex-ts-mode-grammar-install-policy 'prompt)
         (cssex-ts-mode--installation-attempted nil))
     (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
               ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
@@ -117,7 +117,7 @@
             ((symbol-function 'y-or-n-p) (lambda (&rest _) (ert-fail "Unexpected prompt"))))
     (let ((noninteractive t) (cssex-ts-mode--installation-attempted nil))
       (should-not (cssex-ts-mode--ensure-grammar)))
-    (let ((noninteractive nil) (cssex-ts-mode-install-grammar nil)
+    (let ((noninteractive nil) (cssex-ts-mode-grammar-install-policy nil)
           (cssex-ts-mode--installation-attempted nil))
       (should-not (cssex-ts-mode--ensure-grammar)))))
 
@@ -131,3 +131,9 @@
       (cssex-ts-mode-install-grammar)
       (should (equal seen recipe))
       (should (equal treesit-language-source-alist (list recipe))))))
+
+(ert-deftest cssex-install-setting-retains-legacy-compatibility ()
+  (let ((cssex-ts-mode-grammar-install-policy 'prompt))
+    (set 'cssex-ts-mode-install-grammar nil)
+    (should-not cssex-ts-mode-grammar-install-policy)
+    (should (commandp 'cssex-ts-mode-install-grammar))))

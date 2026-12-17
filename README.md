@@ -35,13 +35,16 @@ Node.js, npm, or the Tree-sitter CLI. Compilation prerequisites apply on Windows
 as well as Linux and macOS.
 
 If installation is declined or fails, CSS editing remains available. The mode
-asks at most once per Emacs session. To retry, run
+asks at most once per Emacs session. The setting is
+`cssex-ts-mode-grammar-install-policy`; the manual command remains
+`cssex-ts-mode-install-grammar`. The old setting name is an obsolete alias.
+To retry, run
 `M-x cssex-ts-mode-install-grammar`, then `M-x cssex-ts-mode`.
 
 To disable automatic prompting:
 
 ```elisp
-(setq cssex-ts-mode-install-grammar nil)
+(setq cssex-ts-mode-grammar-install-policy nil)
 ```
 
 ### Use a local checkout
@@ -97,7 +100,9 @@ variable scoping, function arities, or selector semantics.
 
 Assign values, function bodies, and EEx template bodies are opaque named nodes.
 The scanner follows CSSEx's delimiter rules: assigns end at semicolon + newline;
-functions end at `end;` + newline; EEx tracks template tags. EOF is also accepted
+functions end at `end;` + newline; EEx tracks template tags. Both `end;` and
+`do %>` require a word boundary, so identifier suffixes such as `legend;` and
+`undo %>` stay inside their code regions. EOF is also accepted
 after the declaration/function terminator for editing convenience. CSSEx's
 upstream parser does not interpret Elixir string syntax when finding these
 terminators, and this grammar follows that behavior.
@@ -124,8 +129,8 @@ Commit the generated `src/parser.c`, `src/grammar.json`, `src/node-types.json`, 
 30.2 and older Tree-sitter runtimes that support that ABI.
 
 `make check` byte-compiles the Emacs mode with warnings treated as errors, runs
-47 parser tests, then invokes Emacs's real grammar compiler/installer in a
-temporary configuration and runs 13 ERT integration tests. Tests cover syntax,
+49 parser tests, then invokes Emacs's real grammar compiler/installer in a
+temporary configuration and runs 14 ERT integration tests. Tests cover syntax,
 fontification, indentation, navigation, incremental error recovery, and grammar
 installation choices. No user Emacs configuration is changed.
 
@@ -134,7 +139,7 @@ package cloning, generated autoloads, grammar installation, and opening a
 `.cssex` file all succeeded in a fresh Emacs 30.2 configuration.
 
 The 37 CSS regression tests come from tree-sitter-css v0.23.2. Its PostCSS-only
-case is excluded because CSSEx gives `@apply` its own syntax. The remaining 10
+case is excluded because CSSEx gives `@apply` its own syntax. The remaining 12
 cases exercise CSSEx extensions, including recovery after incomplete input.
 
 The grammar was also checked against every `.cssex` fixture in CSSEx commit

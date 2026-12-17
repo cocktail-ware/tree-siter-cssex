@@ -1,0 +1,31 @@
+============================================================
+Function terminators require a word boundary
+============================================================
+
+@fn f() ->
+  x = legend;
+  y = weekend;
+  z = _end;
+  a = 1end;
+  b = éend;
+  c = endend;
+  x
+end;
+.good { color: red; }
+
+------------------------------------------------------------
+
+(stylesheet
+  (function_declaration
+    (function_name)
+    (parameters)
+    (function_body))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))

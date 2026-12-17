@@ -1,0 +1,30 @@
+============================================================
+Template do keywords require a word boundary
+============================================================
+
+<%= undo %>
+<%= redo %>
+<%= _do %>
+<%= 1do %>
+<%= édo %>
+<%= dodo %>
+.good { color: blue; }
+
+------------------------------------------------------------
+
+(stylesheet
+  (eex_block (eex_body))
+  (eex_block (eex_body))
+  (eex_block (eex_body))
+  (eex_block (eex_body))
+  (eex_block (eex_body))
+  (eex_block (eex_body))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))

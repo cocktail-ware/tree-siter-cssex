@@ -2,7 +2,7 @@
 
 ;; Author: CSSEx contributors
 ;; Assisted-by: Codex:GPT-6
-;; Version: 0.1.0
+;; Version: 0.1.1
 ;; Package-Requires: ((emacs "30.1"))
 ;; Keywords: languages, css, tree-sitter
 ;; URL: https://github.com/cocktail-ware/tree-siter-cssex
@@ -14,7 +14,7 @@
 ;; The first interactive visit offers to download and compile the grammar.
 ;; Git and a C compiler are needed to build it.  CSS editing remains available
 ;; if the grammar is unavailable or installation is declined.
-;; Customize `cssex-ts-mode-install-grammar' to disable automatic prompting.
+;; Customize `cssex-ts-mode-grammar-install-policy' to disable prompting.
 
 ;;; Code:
 
@@ -41,7 +41,10 @@ See that variable for the recipe format."
   :type 'sexp
   :group 'cssex)
 
-(defcustom cssex-ts-mode-install-grammar 'prompt
+(define-obsolete-variable-alias 'cssex-ts-mode-install-grammar
+  'cssex-ts-mode-grammar-install-policy "0.1.1")
+
+(defcustom cssex-ts-mode-grammar-install-policy 'prompt
   "Whether to offer to install a missing CSSEx grammar.
 When `prompt', ask once per Emacs session on an interactive mode activation.
 When nil, leave installation to the user.  Batch mode never prompts.
@@ -73,7 +76,7 @@ Git and a C compiler must be available.  Reactivate the mode after installing."
   "Return non-nil if the CSSEx grammar is ready, offering installation."
   (or (treesit-ready-p 'cssex t)
       (when (and (treesit-available-p)
-                 (eq cssex-ts-mode-install-grammar 'prompt)
+                 (eq cssex-ts-mode-grammar-install-policy 'prompt)
                  (not noninteractive)
                  (not cssex-ts-mode--installation-attempted))
         (setq cssex-ts-mode--installation-attempted t)

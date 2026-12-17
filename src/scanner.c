@@ -33,19 +33,33 @@ static bool line_end(TSLexer *lexer) {
            lexer->lookahead == 0x2028 || lexer->lookahead == 0x2029;
 }
 
+// Keep identifier suffixes such as "legend;" and "undo %>" in the body.
+// Include non-ASCII characters regardless of the process's character locale.
+static bool word_character(int32_t c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '_' ||
+           (c >= 0x80 && !iswspace(c) && c != 0x2028 && c != 0x2029);
+}
+
+static void advance_body(TSLexer *lexer, bool *word_boundary) {
+    *word_boundary = !word_character(lexer->lookahead);
+    advance(lexer);
+}
+
 static bool scan_body(TSLexer *lexer, bool function) {
     bool consumed = false;
+    bool word_boundary = true;
     for (;;) {
         lexer->mark_end(lexer);
         if (lexer->eof(lexer)) return consumed;
-        if (function && lexer->lookahead == 'e') {
-            advance(lexer);
+        if (function && word_boundary && lexer->lookahead == 'e') {
+            advance_body(lexer, &word_boundary);
             if (lexer->lookahead == 'n') {
-                advance(lexer);
+                advance_body(lexer, &word_boundary);
                 if (lexer->lookahead == 'd') {
-                    advance(lexer);
+                    advance_body(lexer, &word_boundary);
                     if (lexer->lookahead == ';') {
-                        advance(lexer);
+                        advance_body(lexer, &word_boundary);
                         if (line_end(lexer)) {
                             if (!consumed) {
                                 lexer->mark_end(lexer);
@@ -57,7 +71,7 @@ static bool scan_body(TSLexer *lexer, bool function) {
                 }
             }
         } else if (!function && lexer->lookahead == ';') {
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
             if (line_end(lexer)) {
                 if (!consumed) {
                     lexer->mark_end(lexer);
@@ -66,7 +80,7 @@ static bool scan_body(TSLexer *lexer, bool function) {
                 return true;
             }
         } else {
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
         }
         consumed = true;
     }
@@ -75,29 +89,30 @@ static bool scan_body(TSLexer *lexer, bool function) {
 static bool scan_eex(TSLexer *lexer) {
     unsigned depth = 1;
     bool consumed = false;
+    bool word_boundary = true;
     for (;;) {
         lexer->mark_end(lexer);
         if (lexer->eof(lexer)) return consumed;
         if (lexer->lookahead == '%') {
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
             if (lexer->lookahead == '>') {
                 if (--depth == 0) return consumed;
-                advance(lexer);
+                advance_body(lexer, &word_boundary);
             }
         } else if (lexer->lookahead == '<') {
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
             if (lexer->lookahead == '%') {
-                advance(lexer);
+                advance_body(lexer, &word_boundary);
                 // The exact closing tag does not open another template level.
                 bool closing = false;
                 if (lexer->lookahead == ' ') {
-                    advance(lexer);
+                    advance_body(lexer, &word_boundary);
                     if (lexer->lookahead == 'e') {
-                        advance(lexer);
+                        advance_body(lexer, &word_boundary);
                         if (lexer->lookahead == 'n') {
-                            advance(lexer);
+                            advance_body(lexer, &word_boundary);
                             if (lexer->lookahead == 'd') {
-                                advance(lexer);
+                                advance_body(lexer, &word_boundary);
                                 if (lexer->lookahead == ' ') closing = true;
                             }
                         }
@@ -105,21 +120,21 @@ static bool scan_eex(TSLexer *lexer) {
                 }
                 if (!closing) ++depth;
             }
-        } else if (lexer->lookahead == 'd') {
+        } else if (word_boundary && lexer->lookahead == 'd') {
             // In CSSEx, "do %>" continues the current template block.
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
             if (lexer->lookahead == 'o') {
-                advance(lexer);
+                advance_body(lexer, &word_boundary);
                 if (lexer->lookahead == ' ') {
-                    advance(lexer);
+                    advance_body(lexer, &word_boundary);
                     if (lexer->lookahead == '%') {
-                        advance(lexer);
-                        if (lexer->lookahead == '>') advance(lexer);
+                        advance_body(lexer, &word_boundary);
+                        if (lexer->lookahead == '>') advance_body(lexer, &word_boundary);
                     }
                 }
             }
         } else {
-            advance(lexer);
+            advance_body(lexer, &word_boundary);
         }
         consumed = true;
     }
