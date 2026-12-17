@@ -14,8 +14,8 @@ module.exports = grammar(css, {
   ]),
 
   rules: {
-    _top_level_item: ($, original) => choice(original, $._cssex_item),
-    _block_item: ($, original) => choice(original, $._cssex_item),
+    _top_level_item: ($, original) => choice(original, $._cssex_item, ';'),
+    _block_item: ($, original) => choice(original, $._cssex_item, ';'),
     _cssex_item: $ => choice(
       $.variable_declaration,
       $.assign_declaration,
@@ -67,6 +67,10 @@ module.exports = grammar(css, {
       $.variable_reference, $.interpolated_selector, $.concatenated_selector),
     interpolated_selector: $ => prec(2, seq(optional($._selector), $.interpolation)),
     concatenated_selector: $ => prec(2, seq($._selector, '&')),
+    selectors: $ => seq(
+      $._selector, optional(choice('>', '+', '~')),
+      repeat(seq(',', $._selector, optional(choice('>', '+', '~')))),
+    ),
     class_name: $ => prec.right(repeat1(choice($.identifier, $.escape_sequence, $.interpolation, $.variable_reference))),
     _query: ($, original) => choice(original, $.interpolation, $.variable_reference),
     // CSSEx nested media queries may start with a conjunction.

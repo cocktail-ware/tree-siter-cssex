@@ -2,7 +2,7 @@
 
 ;; Author: CSSEx contributors
 ;; Assisted-by: Codex:GPT-6
-;; Version: 0.1.1
+;; Version: 0.1.2
 ;; Package-Requires: ((emacs "30.1"))
 ;; Keywords: languages, css, tree-sitter
 ;; URL: https://github.com/cocktail-ware/tree-siter-cssex
@@ -27,8 +27,9 @@
   :group 'languages
   :prefix "cssex-ts-mode-")
 
-(defcustom cssex-ts-mode-indent-offset 2
-  "Number of spaces for each level of CSSEx indentation."
+(defcustom cssex-ts-mode-indent-offset css-indent-offset
+  "Number of spaces for each level of CSSEx indentation.
+Defaults to `css-indent-offset' when this library is loaded."
   :type 'natnum
   :safe #'natnump
   :group 'cssex)
@@ -118,7 +119,8 @@ Git and a C compiler must be available.  Reactivate the mode after installing."
    '((function_name) @font-lock-function-name-face
      (parameter) @font-lock-variable-name-face)
    :language 'cssex :feature 'constant
-   '([(integer_value) (float_value)] @font-lock-number-face
+   '((plain_value) @font-lock-constant-face
+     [(integer_value) (float_value)] @font-lock-number-face
      (unit) @font-lock-type-face
      (color_value) @font-lock-constant-face
      (important) @font-lock-builtin-face)
@@ -173,6 +175,7 @@ CSS editing.  Embedded Elixir bodies retain their existing indentation."
                   ("Functions" "\\`function_declaration\\'" nil cssex-ts-mode--defun-name)
                   ("Expandables" "\\`expandable_statement\\'" nil cssex-ts-mode--defun-name)))
     (setq-local indent-tabs-mode nil)
+    (setq-local tab-always-indent t)
     (treesit-major-mode-setup)))
 
 ;;;###autoload

@@ -43,7 +43,7 @@
   (cssex-test--with-buffer ".button {\ncolor: red;\n&:hover {\ncolor: blue;\n}\n}\n"
     (indent-region (point-min) (point-max))
     (should (equal (buffer-string)
-                   ".button {\n  color: red;\n  &:hover {\n    color: blue;\n  }\n}\n"))))
+                   ".button {\n    color: red;\n    &:hover {\n        color: blue;\n    }\n}\n"))))
 
 (ert-deftest cssex-embedded-elixir-keeps-indentation ()
   (let ((source "@!colors %{\n    a: \"red\",\n      b: \"blue\"\n};\n@fn f(x) ->\n    %{x: x}\nend;\n<%= for x <- [1] do\n      x\nend %>\n"))
@@ -137,3 +137,48 @@
     (set 'cssex-ts-mode-install-grammar nil)
     (should-not cssex-ts-mode-grammar-install-policy)
     (should (commandp 'cssex-ts-mode-install-grammar))))
+
+(ert-deftest cssex-tab-reindents-after-function-statements ()
+  ;; Exercise the actual TAB command with the global option set to insert tabs.
+  ;; Check both a complete file and the unfinished block seen while editing.
+  (dolist (closing '("" "}\n"))
+    (let ((tab-always-indent nil))
+      (cssex-test--with-buffer
+          (concat ".landing-box {\n"
+                  "    @fn::enforce_size(width, 100%);\n"
+                  "    @fn::enforce_size(height, 100dvh);\n\n"
+                  "\tdisplay: flex;\n" closing)
+        (should tab-always-indent)
+        (font-lock-ensure)
+        (goto-char (point-min))
+        (search-forward "display")
+        (should (eq (get-text-property (1- (point)) 'face) 'css-property))
+        (search-forward "flex")
+        (should (eq (get-text-property (1- (point)) 'face) 'font-lock-constant-face))
+        (dotimes (_ 2)
+          (call-interactively (key-binding (kbd "TAB")))
+          (should (equal (buffer-substring-no-properties
+                          (line-beginning-position) (line-end-position))
+                         "    display: flex;")))))))
+
+(ert-deftest cssex-custom-indentation-offset ()
+  (let ((cssex-ts-mode-indent-offset 2))
+    (cssex-test--with-buffer ".box {\ndisplay: flex;\n}\n"
+      (indent-region (point-min) (point-max))
+      (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                     ".box {\n  display: flex;\n}\n")))))
+
+(ert-deftest cssex-tab-indents-a-new-line-after-function-call ()
+  (cssex-test--with-buffer ".box {\n    @fn::enforce_size(width, 100%);\n\n}\n"
+    (goto-char (point-min))
+    (forward-line 2)
+    (call-interactively (key-binding (kbd "TAB")))
+    (should (= (current-column) 4))))
+
+(ert-deftest cssex-nested-selectors-with-trailing-combinators ()
+  (cssex-test--with-buffer
+      ".box {\n&.corner-big > {\n.child {\ndisplay: flex;\n}\n}\n}\n"
+    (should-not (treesit-node-check (treesit-buffer-root-node 'cssex) 'has-error))
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                   ".box {\n    &.corner-big > {\n        .child {\n            display: flex;\n        }\n    }\n}\n"))))

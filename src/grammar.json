@@ -57,6 +57,10 @@
         {
           "type": "SYMBOL",
           "name": "_cssex_item"
+        },
+        {
+          "type": "STRING",
+          "value": ";"
         }
       ]
     },
@@ -431,6 +435,31 @@
           "name": "_selector"
         },
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": ">"
+                },
+                {
+                  "type": "STRING",
+                  "value": "+"
+                },
+                {
+                  "type": "STRING",
+                  "value": "~"
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
           "type": "REPEAT",
           "content": {
             "type": "SEQ",
@@ -442,6 +471,31 @@
               {
                 "type": "SYMBOL",
                 "name": "_selector"
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "STRING",
+                        "value": ">"
+                      },
+                      {
+                        "type": "STRING",
+                        "value": "+"
+                      },
+                      {
+                        "type": "STRING",
+                        "value": "~"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
               }
             ]
           }
@@ -536,6 +590,10 @@
         {
           "type": "SYMBOL",
           "name": "_cssex_item"
+        },
+        {
+          "type": "STRING",
+          "value": ";"
         }
       ]
     },

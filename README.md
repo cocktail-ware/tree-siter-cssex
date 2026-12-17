@@ -47,6 +47,25 @@ To disable automatic prompting:
 (setq cssex-ts-mode-grammar-install-policy nil)
 ```
 
+### Indentation
+
+TAB reindents the current line rather than inserting another tab. Indentation
+uses spaces and defaults to `css-indent-offset` (normally four spaces) when the
+mode is loaded. Override it with:
+
+```elisp
+(setq cssex-ts-mode-indent-offset 4)
+```
+
+Embedded Elixir regions keep their existing indentation.
+
+### Update an existing installation
+
+Run `M-x package-vc-upgrade RET cssex-ts-mode RET` to update the mode, then
+`M-x cssex-ts-mode-install-grammar` to rebuild the grammar. Restart Emacs afterward
+to load the new grammar library and mode together. Updating the Lisp package
+alone does not rebuild an already installed grammar.
+
 ### Use a local checkout
 
 Replace `/absolute/path/to/tree-sitter-cssex` with this checkout's location:
@@ -85,12 +104,14 @@ recognize `.cssex` files and offer the grammar download.
 ## Supported syntax
 
 - CSS selectors, declarations, values, comments, and at-rules from the vendored CSS grammar.
-- Nested selectors, including leading and trailing `&`.
+- Nested selectors, including leading and trailing `&`, and trailing combinators
+  such as `&.corner-big > { ... }`.
 - `$!`, `$?`, `$()`, `$*!`, `$*?`, and `$*()` variable declarations.
 - `<$name$>` interpolation and `$::name` / `@::name` references.
 - `@!`, `@?`, and `@()` Elixir assigns.
 - `@include`, `@expandable`, and `@apply` with `!` / `?` expansion modes.
-- `@fn` declarations and `@fn::` calls, including CSS context arguments.
+- `@fn` declarations and `@fn::` calls, including CSS context arguments and
+  standalone calls with or without a trailing semicolon.
 - EEx expressions and template blocks, and nested media query conjunctions.
 
 This parser builds syntax trees; it does not evaluate CSSEx or enforce its
@@ -129,8 +150,8 @@ Commit the generated `src/parser.c`, `src/grammar.json`, `src/node-types.json`, 
 30.2 and older Tree-sitter runtimes that support that ABI.
 
 `make check` byte-compiles the Emacs mode with warnings treated as errors, runs
-49 parser tests, then invokes Emacs's real grammar compiler/installer in a
-temporary configuration and runs 14 ERT integration tests. Tests cover syntax,
+51 parser tests, then invokes Emacs's real grammar compiler/installer in a
+temporary configuration and runs 18 ERT integration tests. Tests cover syntax,
 fontification, indentation, navigation, incremental error recovery, and grammar
 installation choices. No user Emacs configuration is changed.
 
@@ -139,7 +160,7 @@ package cloning, generated autoloads, grammar installation, and opening a
 `.cssex` file all succeeded in a fresh Emacs 30.2 configuration.
 
 The 37 CSS regression tests come from tree-sitter-css v0.23.2. Its PostCSS-only
-case is excluded because CSSEx gives `@apply` its own syntax. The remaining 12
+case is excluded because CSSEx gives `@apply` its own syntax. The remaining 14
 cases exercise CSSEx extensions, including recovery after incomplete input.
 
 The grammar was also checked against every `.cssex` fixture in CSSEx commit

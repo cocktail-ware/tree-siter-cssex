@@ -1,0 +1,61 @@
+============================================================
+Standalone function calls with semicolons and following declarations
+============================================================
+
+@fn::reset();
+.landing-box {
+    @fn::enforce_size(width, 100%);
+    @fn::enforce_size(height, 100dvh);
+
+    display: flex;
+    color: @fn::lighten(red, 5);;
+    .child { display: block; }
+    @fn::reset()
+}
+
+------------------------------------------------------------
+
+(stylesheet
+  (function_call
+    (function_name)
+    (cssex_arguments))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (function_call
+        (function_name)
+        (cssex_arguments
+          (plain_value)
+          (integer_value
+            (unit))))
+      (function_call
+        (function_name)
+        (cssex_arguments
+          (plain_value)
+          (integer_value
+            (unit))))
+      (declaration
+        (property_name)
+        (plain_value))
+      (declaration
+        (property_name)
+        (function_call
+          (function_name)
+          (cssex_arguments
+            (plain_value)
+            (integer_value))))
+      (rule_set
+        (selectors
+          (class_selector
+            (class_name
+              (identifier))))
+        (block
+          (declaration
+            (property_name)
+            (plain_value))))
+      (function_call
+        (function_name)
+        (cssex_arguments)))))
